@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProcurementOS AI</title>
+<style>
+  :root {
+    --bg: #f7f8fa; --card: #ffffff; --ink: #16202b; --muted: #5b6b7c;
+    --line: #e3e8ee; --accent: #1a6f4b; --accent-soft: #e7f3ec;
+    --warn: #b45309; --warn-soft: #fef3c7; --danger: #b91c1c; --danger-soft: #fee2e2;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { background: #10231b; color: #fff; padding: 14px 24px; display: flex;
+           align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .proto { background: rgba(255,255,255,.14); border-radius: 999px;
+                  font-size: 11px; padding: 3px 10px; }
+  .userbar { margin-left: auto; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+  select, input, button, textarea { font: inherit; }
+  select, input { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+                  background: #fff; color: var(--ink); }
+  button { border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer;
+           background: var(--accent); color: #fff; font-weight: 600; }
+  button.secondary { background: #eef1f4; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 60px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 16px 18px; margin-top: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--ink); }
+  .card h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted);
+             text-transform: uppercase; letter-spacing: .04em; }
+  .muted { color: var(--muted); font-size: 13px; }
+  textarea { width: 100%; min-height: 84px; border: 1px solid var(--line);
+             border-radius: 8px; padding: 10px; resize: vertical; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px;
+       border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f0f2f5; vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 11px;
+         font-weight: 600; }
+  .tag.ok { background: var(--accent-soft); color: var(--accent); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.bad { background: var(--danger-soft); color: var(--danger); }
+  .tag.neutral { background: #eef1f4; color: var(--muted); }
+  .kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .kpi { flex: 1 1 150px; background: #fbfcfd; border: 1px solid var(--line);
+         border-radius: 10px; padding: 10px 12px; }
+  .kpi .v { font-size: 20px; font-weight: 700; }
+  .kpi .l { font-size: 11px; color: var(--muted); text-transform: uppercase;
+            letter-spacing: .04em; }
+  .clar { background: var(--warn-soft); border-left: 3px solid var(--warn);
+          padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 6px 0; font-size: 13px; }
+  .evi { background: #f4f6f8; border-radius: 8px; padding: 8px 12px; font-size: 12px;
+         margin: 4px 0; }
+  .row-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .log { font-family: Consolas, monospace; font-size: 12px; background: #10231b;
+         color: #d6e4dc; padding: 12px; border-radius: 8px; white-space: pre-wrap;
+         max-height: 260px; overflow: auto; }
+  .banner { background: var(--danger-soft); color: var(--danger); padding: 8px 14px;
+            border-radius: 8px; margin-top: 12px; font-size: 13px; display: none; }
+  .foot { margin-top: 28px; color: var(--muted); font-size: 12px; }
+  .sources span { display: inline-block; margin-right: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ProcurementOS AI</h1>
+  <span class="proto">independent prototype &middot; synthetic data</span>
+  <div class="userbar">
+    <label for="user">Acting as</label>
+    <select id="user"></select>
+    <span id="whoami" class="muted"></span>
+  </div>
+</header>
+<main>
+  <div class="banner" id="banner"></div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Ordering assistant</h2>
+      <div class="muted" style="margin-bottom:8px">
+        Try: <em>“Kal 250 customers expected, 20 kilo pyaz aur 10 kilo tamatar chahiye,
+        budget ₹25,000 se zyada nahi, pichli baar wala rice bhi.”</em>
+      </div>
+      <textarea id="msg" placeholder="Type your purchase list (Hinglish or English)…"></textarea>
+      <div class="row-actions">
+        <button id="send">Get plan &amp; quote</button>
+        <button id="sendSuggest" class="secondary">Suggest for tomorrow</button>
+      </div>
+      <div id="clarifications"></div>
+      <div id="parsed"></div>
+    </section>
+
+    <section class="card">
+      <h2>Scenario &amp; forecast</h2>
+      <div id="scenario" class="muted">No plan yet.</div>
+      <h3>Forecast (per menu item, next delivery day)</h3>
+      <div id="forecast" class="muted">—</div>
+    </section>
+  </div>
+
+  <section class="card" id="quoteCard" style="display:none">
+    <h2>Smart basket &amp; quote</h2>
+    <div id="quoteMeta" class="muted"></div>
+    <div style="overflow-x:auto"><table id="quoteLines">
+      <thead><tr><th>Item</th><th>Packs</th><th>Base qty</th><th>Unit price</th>
+        <th>Tax</th><th>Line total</th><th>Source</th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="kpis" id="quoteKpis"></div>
+    <div class="row-actions">
+      <button id="approve">Approve exact quote</button>
+      <button id="reject" class="secondary">Reject</button>
+      <button id="execute" class="secondary" disabled>Place order</button>
+    </div>
+    <div id="orderResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>Inventory snapshot (outlet)</h2>
+    <div style="overflow-x:auto"><table id="invTable">
+      <thead><tr><th>SKU</th><th>Batch</th><th>Qty (base)</th><th>Reserved</th>
+        <th>Expires</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    <div class="muted" style="margin-top:6px">Expired and quality-held batches are
+      excluded from usable stock by the replenishment service.</div>
+  </section>
+
+  <section class="card">
+    <h2>Decision &amp; tool log (sanitized)</h2>
+    <div class="log" id="log">Actions will appear here…</div>
+    <div class="sources muted" style="margin-top:8px">
+      <span><b>Legend:</b></span>
+      <span class="tag ok">customer-stated</span>
+      <span class="tag warn">forecast / model</span>
+      <span class="tag neutral">retrieved / solver</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    ProcurementOS AI — independent reference implementation inspired by the publicly
+    documented business model of Swiggy Assure. Not a Swiggy product; no real orders,
+    payments or suppliers. All figures are synthetic.
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let state = { quote: null, approval: null, workflow: null, user: null };
+
+function log(line) {
+  const el = $("log");
+  el.textContent = `[${new Date().toLocaleTimeString()}] ${line}\n` + el.textContent;
+}
+function banner(msg) {
+  const b = $("banner");
+  if (!msg) { b.style.display = "none"; return; }
+  b.textContent = msg; b.style.display = "block";
+}
+function inr(paise) { return "₹" + (paise/100).toLocaleString("en-IN", {maximumFractionDigits: 2}); }
+
+async function loadUsers() {
+  const r = await fetch("/api/v1/demo/users");
+  const d = await r.json();
+  const sel = $("user");
+  sel.innerHTML = "";
+  for (const u of d.users) {
+    const opt = document.createElement("option");
+    opt.value = u.user_id;
+    opt.textContent = `${u.name} — ${u.role} (${u.tenant_id})`;
+    opt.dataset.role = u.role; opt.dataset.tenant = u.tenant_id;
+    opt.dataset.outlet = u.outlet_id || "";
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => {
+    const o = sel.selectedOptions[0];
+    state.user = { id: o.value, role: o.dataset.role, tenant: o.dataset.tenant,
+                   outlet: o.dataset.outlet };
+    $("whoami").textContent = `${o.dataset.role} @ ${o.dataset.tenant}`;
+    if (o.dataset.outlet) loadInventory(o.dataset.outlet);
+  };
+  sel.onchange();
+}
+
+async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json",
+                    ...(state.user ? {Authorization: "Bearer " + state.user.id} : {}),
+                    ...opts.headers };
+  const r = await fetch(path, { ...opts, headers });
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    const detail = typeof d.detail === "object" ? `${d.detail.code}: ${d.detail.message}` : (d.detail || r.status);
+    banner("Error: " + detail);
+    throw new Error(detail);
+  }
+  banner(null);
+  return r.json();
+}
+
+function renderParsed(parsed) {
+  if (!parsed) return;
+  const items = (parsed.items || []).map(i =>
+    `<span class="tag neutral">${i.family_hint}${i.quantity ? " × " + i.quantity + " " + i.unit : " (previous order)"}</span>`).join(" ");
+  const tags = [];
+  if (parsed.covers_scenario) tags.push(`<span class="tag ok">customer-stated covers: ${parsed.covers_scenario}</span>`);
+  if (parsed.budget_paise) tags.push(`<span class="tag ok">budget: ${inr(parsed.budget_paise)}</span>`);
+  if (parsed.event_hint) tags.push(`<span class="tag warn">event hint</span>`);
+  if (parsed.previous_order_ref) tags.push(`<span class="tag warn">previous-order ref</span>`);
+  $("parsed").innerHTML = `<h3>Parsed intent (${parsed.language}, ${parsed.provider})</h3>
+    <div>${items || "<span class='muted'>no explicit items</span>"}</div>
+    <div style="margin-top:6px">${tags.join(" ")}</div>`;
+}
+
+function renderClarifications(list) {
+  $("clarifications").innerHTML = (list || []).map(c => `<div class="clar">⚠ ${c}</div>`).join("");
+}
+
+function renderPlan(plan) {
+  if (!plan) { $("scenario").textContent = "No plan."; $("forecast").textContent = "—"; return; }
+  const sa = plan.scenario_assumptions || {};
+  $("scenario").innerHTML = `
+    <div>Covers: <b>${sa.covers_stated_by_customer ?? "— (model-based)"}</b>
+      ${sa.note ? `<div class="muted">${sa.note}</div>` : ""}</div>
+    <div style="margin-top:6px">Solver: <b>${plan.solver.status}</b>
+      · cost ${inr(plan.solver.total_cost_paise||0)} · ${plan.solver.time_ms ?? 0} ms</div>
+    ${Object.keys(plan.solver.unmet||{}).length ?
+      `<div class="clar" style="margin-top:8px">Unmet (budget-limited, shown openly):
+        ${Object.entries(plan.solver.unmet).map(([k,v])=>`${k.replace("req_","")} ${v} base units`).join(", ")}</div>` : ""}`;
+  const fc = (plan.forecast || []).map(f =>
+    `<tr><td>${f.menu_item}</td><td>${f.p50}</td><td>${f.p10} – ${f.p90}</td>
+     <td><span class="tag warn">model ${f.model_version}</span></td></tr>`);
+  $("forecast").innerHTML = fc.length ?
+    `<table><thead><tr><th>Menu item</th><th>P50</th><th>Interval</th><th>Source</th></tr></thead>
+     <tbody>${fc.join("")}</tbody></table>` : "—";
+}
+
+function renderQuote(q) {
+  state.quote = q;
+  if (!q) { $("quoteCard").style.display = "none"; return; }
+  $("quoteCard").style.display = "block";
+  $("quoteMeta").innerHTML = `Quote <b>${q.quote_id}</b> · status
+    <span class="tag ok">${q.status || "ACTIVE"}</span> · expires ${q.expires_at?.slice(0,16).replace("T"," ")}
+    <div class="muted" style="margin-top:4px">digest ${q.digest.slice(0,26)}… — approval binds this exact hash</div>`;
+  const tb = $("quoteLines").querySelector("tbody");
+  tb.innerHTML = q.lines.map(l => `<tr>
+    <td>${l.name}</td><td>${l.packs} × ${l.pack_amount} ${l.pack_unit}</td>
+    <td>${l.base_qty.toLocaleString("en-IN")}</td>
+    <td>${inr(l.unit_price_paise)}</td><td>${(l.tax_rate_bp/100).toFixed(1)}%</td>
+    <td><b>${inr(l.line_total_paise)}</b></td>
+    <td><span class="tag ${l.source === "requested" ? "ok" : (l.source === "substitution" ? "warn" : "neutral")}">${l.source}</span></td>
+  </tr>`).join("");
+  const subtotal = q.subtotal_paise ?? q.lines.reduce((a,l)=>a+l.line_subtotal_paise,0);
+  const tax = q.tax_paise ?? q.lines.reduce((a,l)=>a+l.line_tax_paise,0);
+  $("quoteKpis").innerHTML = `
+    <div class="kpi"><div class="v">${inr(subtotal)}</div><div class="l">subtotal</div></div>
+    <div class="kpi"><div class="v">${inr(tax)}</div><div class="l">tax</div></div>
+    <div class="kpi"><div class="v" style="color:var(--accent)">${inr(q.total_paise)}</div><div class="l">total</div></div>
+    <div class="kpi"><div class="v">${q.delivery_date}</div><div class="l">delivery</div></div>`;
+  $("execute").disabled = true; $("orderResult").innerHTML = "";
+}
+
+async function loadInventory(outletId) {
+  try {
+    const d = await api(`/api/v1/outlets/${outletId}/inventory`);
+    const tb = $("invTable").querySelector("tbody");
+    tb.innerHTML = d.batches.map(b => {
+      const status = b.expired_sim ? `<span class="tag bad">expired</span>` :
+        b.quality_hold ? `<span class="tag warn">quality hold</span>` :
+        `<span class="tag ok">usable</span>`;
+      return `<tr><td>${b.sku_id}</td><td>${b.batch_id}</td>
+        <td>${b.qty_base.toLocaleString("en-IN")}</td><td>${b.reserved_base}</td>
+        <td>${(b.expires_at||"").slice(0,10)}</td><td>${status}</td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="muted">no batches</td></tr>`;
+  } catch (e) { /* user without outlet */ }
+}
+
+$("send").onclick = async () => {
+  const text = $("msg").value.trim();
+  if (!text) return;
+  banner(null);
+  try {
+    if (!state.workflow) {
+      const outlet = state.user.outlet || prompt("Outlet id:", "outlet_a1");
+      const s = await api("/api/v1/sessions", {method: "POST",
+        body: JSON.stringify({outlet_id: outlet})});
+      state.workflow = s.workflow_id;
+    }
+    const d = await api(`/api/v1/sessions/${state.workflow}/messages`,
+      {method: "POST", body: JSON.stringify({text})});
+    log(`workflow ${d.workflow_id} → ${d.state}`);
+    renderParsed(d.parsed); renderClarifications(d.clarifications);
+    renderPlan(d.plan); renderQuote(d.quote); state.approval = null;
+    if (d.warnings?.length) log("warnings: " + d.warnings.join(" | "));
+  } catch (e) { log("error: " + e.message); }
+};
+$("sendSuggest").onclick = async () => {
+  $("msg").value = "Aaj ka stock aur kal ke expected customers dekh ke kal ke liye order suggest karo.";
+  $("send").click();
+};
+
+$("approve").onclick = async () => {
+  if (!state.quote) return;
+  try {
+    const d = await api(`/api/v1/quotes/${state.quote.quote_id}/approvals`,
+      {method: "POST", body: JSON.stringify({decision: "approve"})});
+    state.approval = d;
+    log(`approval granted ${d.approval_id} binding digest ${d.quote_digest.slice(0,20)}…`);
+    $("execute").disabled = false;
+    $("orderResult").innerHTML = `<div class="evi">Approval ${d.approval_id} granted —
+      quote digest bound server-side. Now place the order.</div>`;
+  } catch (e) { log("approval denied: " + e.message); }
+};
+$("reject").onclick = async () => {
+  if (!state.quote) return;
+  const d = await api(`/api/v1/quotes/${state.quote.quote_id}/approvals`,
+    {method: "POST", body: JSON.stringify({decision: "reject"})});
+  log("quote rejected"); renderQuote(null);
+};
+$("execute").onclick = async () => {
+  if (!state.quote || !state.approval) return;
+  try {
+    const d = await api("/api/v1/orders", {method: "POST", body: JSON.stringify({
+      quote_id: state.quote.quote_id, approval_id: state.approval.approval_id,
+      idempotency_key: "web-" + Date.now() + "-" + Math.random().toString(36).slice(2,8)})});
+    log(`order outcome: ${d.outcome} ${d.reason || ""}`);
+    if (d.order) {
+      $("orderResult").innerHTML = `<div class="evi" style="background:var(--accent-soft)">
+        Order <b>${d.order.order_id}</b> ${d.order.status} · ${inr(d.order.total_paise)}
+        · delivery ${d.order.delivery_date}</div>`;
+      if (state.user.outlet) loadInventory(state.user.outlet);
+    } else {
+      $("orderResult").innerHTML = `<div class="evi" style="background:var(--danger-soft)">
+        Outcome: ${d.outcome} (${d.reason})</div>`;
+    }
+  } catch (e) { log("order failed: " + e.message); }
+};
+
+loadUsers();
+</script>
+</body>
+</html>
