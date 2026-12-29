@@ -1,0 +1,38 @@
+{
+ "dataset_version": "1.0.0",
+ "cases": 150,
+ "passed": 150,
+ "failed": 0,
+ "pass_rate": 1.0,
+ "elapsed_s": 71.67,
+ "by_family": {
+  "ordering": {
+   "total": 25,
+   "passed": 25
+  },
+  "multilingual": {
+   "total": 25,
+   "passed": 25
+  },
+  "forecasting": {
+   "total": 20,
+   "passed": 20
+  },
+  "optimization": {
+   "total": 25,
+   "passed": 25
+  },
+  "policy": {
+   "total": 20,
+   "passed": 20
+  },
+  "security": {
+   "total": 20,
+   "passed": 20
+  },
+  "reliability": {
+   "total": 15,
+   "passed": 15
+  }
+ }
+}
