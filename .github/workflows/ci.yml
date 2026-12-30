@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt || pip install -r requirements.txt
+      - name: Seed check (determinism)
+        run: python -c "
+          from procurement.data.generator import build_dataset; import json;
+          a, b = build_dataset(), build_dataset();
+          assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)"
+      - name: Unit + integration + security tests
+        run: python -m pytest tests -q
+      - name: Offline eval suite (gate: no failures)
+        run: |
+          python -m procurement.evals.build_dataset
+          python -m procurement.evals.runner
+      - name: MCP contract smoke (stdio handshake)
+        run: python -c "
+          import asyncio, os, sys;
+          sys.path.insert(0, '.');
+          from procurement.mcp_servers.client import MCPClientPool
+          async def main():
+              pool = MCPClientPool({'catalog': 'procurement.mcp_servers.servers'},
+                                   env={'MCP_TENANT_ID': 'tenant_a', 'MCP_ACTOR': 'user_ravi_owner',
+                                        'MCP_ROLE': 'outlet_approver', 'PROCUREMENT_DB_URL': 'sqlite:///./procurement.db'})
+              await pool.start()
+              tools = await pool.list_tools('catalog')
+              assert any(t['name'] == 'search_catalog' for t in tools)
+              await pool.stop()
+          asyncio.run(main())"
